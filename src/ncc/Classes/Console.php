@@ -106,6 +106,18 @@
         }
 
         /**
+         * Removes control characters (including ANSI escape sequences) from untrusted text, such as package
+         * metadata, so it cannot rewrite the terminal when printed. Tabs and newlines are kept.
+         *
+         * @param string $text The untrusted text
+         * @return string The text without control characters
+         */
+        public static function clean(string $text): string
+        {
+            return preg_replace('/[\x00-\x08\x0B-\x1F\x7F]/', '', $text);
+        }
+
+        /**
          * Outputs a message to the standard output followed by a newline.
          *
          * @param string $message The message to be printed.
