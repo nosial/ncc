@@ -248,7 +248,17 @@
             throw new InvalidArgumentException(sprintf('Version %s for %s/%s does not exist', $version, $group, $project));
         }
 
-
+        /**
+         * Processes an HTTP response for the given vendor and project, including cache lookup,
+         * request execution with retries, HTTP status validation, rate limit handling, JSON
+         * decoding, and caching of successful decoded responses.
+         *
+         * @param CurlHandle $curl The cURL handle configured for the HTTP request.
+         * @param string $vendor The vendor or owner name associated with the requested project.
+         * @param string $project The project name associated with the request.
+         * @return array The decoded JSON response data.
+         * @throws OperationException If the request fails, is rate limited, returns an unsupported HTTP status, or contains invalid JSON.
+         */
         private function processHttpResponse(CurlHandle $curl, string $vendor, string $project): array
         {
             // Generate cache key from the URL
@@ -266,6 +276,7 @@
             $retry_count = 0;
             $response = false;
 
+            curl_setopt_array($curl, [CURLOPT_CONNECTTIMEOUT => 30, CURLOPT_LOW_SPEED_LIMIT => 1, CURLOPT_LOW_SPEED_TIME => 30]); // abort stalled requests
             while($retry_count < 3 && $response === false)
             {
                 $response = curl_exec($curl);
