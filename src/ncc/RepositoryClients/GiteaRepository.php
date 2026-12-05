@@ -480,6 +480,7 @@
             $retry_count = 0;
             $response = false;
 
+            curl_setopt_array($curl, [CURLOPT_CONNECTTIMEOUT => 30, CURLOPT_LOW_SPEED_LIMIT => 1, CURLOPT_LOW_SPEED_TIME => 30]); // abort stalled requests
             while($retry_count < 3 && $response === false)
             {
                 $response = curl_exec($curl);

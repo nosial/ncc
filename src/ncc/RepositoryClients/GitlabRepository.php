@@ -138,10 +138,12 @@
                 CURLOPT_NOBODY => true,
                 CURLOPT_CUSTOMREQUEST => 'GET',
                 CURLOPT_HTTPHEADER => $headers,
-                CURLOPT_FOLLOWLOCATION => true
+                // Don't follow redirects, curl would resend the custom Private-Token header to any host
+                CURLOPT_FOLLOWLOCATION => false
             ]);
 
             Logger::getLogger()?->debug(sprintf('Fetching tag archive for %s/%s/%s from %s', $group, $project, $tag, $endpoint));
+            curl_setopt_array($curl, [CURLOPT_CONNECTTIMEOUT => 30, CURLOPT_LOW_SPEED_LIMIT => 1, CURLOPT_LOW_SPEED_TIME => 30]); // abort stalled requests
             $response = curl_exec($curl);
 
             if ($response === false)
@@ -152,6 +154,13 @@
 
             $http_code = curl_getinfo($curl, CURLINFO_HTTP_CODE);
             Logger::getLogger()?->verbose(sprintf('Received HTTP %d response for tag archive %s/%s/%s', $http_code, $group, $project, $tag));
+
+            $redirectUrl = curl_getinfo($curl, CURLINFO_REDIRECT_URL);
+            if ($http_code >= 300 && $http_code < 400 && is_string($redirectUrl) && $redirectUrl !== '')
+            {
+                Logger::getLogger()?->verbose(sprintf('Found tag archive for %s/%s/%s (redirected)', $group, $project, $tag));
+                return new RemotePackage($redirectUrl, RemotePackageType::SOURCE_ZIP, $group, $project);
+            }
 
             if ($http_code !== 200)
             {
@@ -488,6 +497,7 @@
             $retry_count = 0;
             $response = false;
 
+            curl_setopt_array($curl, [CURLOPT_CONNECTTIMEOUT => 30, CURLOPT_LOW_SPEED_LIMIT => 1, CURLOPT_LOW_SPEED_TIME => 30]); // abort stalled requests
             while($retry_count < 3 && $response === false)
             {
                 $response = curl_exec($curl);

@@ -31,6 +31,7 @@
     use ncc\Classes\Logger;
     use ncc\Classes\PathResolver;
     use ncc\Classes\ShutdownHandler;
+    use ncc\Classes\Utilities;
     use ncc\Enums\RemotePackageType;
     use ncc\Enums\RepositoryType;
     use ncc\Exceptions\OperationException;
@@ -421,7 +422,7 @@
 
             if(!$process->isSuccessful())
             {
-                throw new OperationException(sprintf('Failed to clone git repository from %s: %s', $url, $process->getErrorOutput()));
+                throw new OperationException(sprintf('Failed to clone git repository from %s: %s', Utilities::redactUrl($url), $process->getErrorOutput()));
             }
 
         }
@@ -463,6 +464,12 @@
 
             curl_setopt($curl, CURLOPT_RETURNTRANSFER, false);
             curl_setopt($curl, CURLOPT_FOLLOWLOCATION, true);
+            curl_setopt($curl, CURLOPT_PROTOCOLS, CURLPROTO_HTTP | CURLPROTO_HTTPS);
+            curl_setopt($curl, CURLOPT_REDIR_PROTOCOLS, CURLPROTO_HTTP | CURLPROTO_HTTPS);
+            curl_setopt($curl, CURLOPT_FAILONERROR, true); // don't save a 4xx/5xx error page as the package
+            curl_setopt($curl, CURLOPT_CONNECTTIMEOUT, 30);
+            curl_setopt($curl, CURLOPT_LOW_SPEED_LIMIT, 1024); // abort stalled downloads
+            curl_setopt($curl, CURLOPT_LOW_SPEED_TIME, 30);
             curl_setopt($curl, CURLOPT_NOPROGRESS, false);
             curl_setopt($curl, CURLOPT_FILE, $fileHandle);
             curl_setopt($curl, CURLOPT_HTTPHEADER, [
@@ -475,7 +482,7 @@
                     // Format bytes for display
                     $downloadedMB = round($downloadedBytes / 1048576, 2);
                     $totalMB = round($totalBytes / 1048576, 2);
-                    $message = sprintf('Downloading %s (%s MB / %s MB)', basename($url), $downloadedMB, $totalMB);
+                    $message = sprintf('Downloading %s (%s MB / %s MB)', basename(Utilities::redactUrl($url)), $downloadedMB, $totalMB);
                     $progressCallback($downloadedBytes, $totalBytes, $message);
                 }
 
@@ -501,7 +508,7 @@
 
             if(curl_errno($curl))
             {
-                throw new OperationException(sprintf('Failed to download file from %s: %s', $url, curl_error($curl)));
+                throw new OperationException(sprintf('Failed to download file from %s: %s', Utilities::redactUrl($url), curl_error($curl)));
             }
 
             return $filePath;

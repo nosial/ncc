@@ -141,6 +141,7 @@
             ]);
 
             Logger::getLogger()?->debug(sprintf('Fetching tag archive for %s/%s/%s from %s', $group, $project, $tag, $endpoint));
+            curl_setopt_array($curl, [CURLOPT_CONNECTTIMEOUT => 30, CURLOPT_LOW_SPEED_LIMIT => 1, CURLOPT_LOW_SPEED_TIME => 30]); // abort stalled requests
             $response = curl_exec($curl);
             if($response === false)
             {
@@ -455,6 +456,7 @@
             $retry_count = 0;
             $response = false;
 
+            curl_setopt_array($curl, [CURLOPT_CONNECTTIMEOUT => 30, CURLOPT_LOW_SPEED_LIMIT => 1, CURLOPT_LOW_SPEED_TIME => 30]); // abort stalled requests
             while($retry_count < 3 && $response === false)
             {
                 $response = curl_exec($curl);
