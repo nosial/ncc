@@ -67,6 +67,10 @@
             {
                 $options[] = 'skip-signature-check';
             }
+            if(isset($argv['allow-hooks']))
+            {
+                $options[] = 'allow-hooks';
+            }
             if(isset($argv['build-source']) || isset($argv['bs']))
             {
                 $options[] = 'build-source';
@@ -342,6 +346,7 @@
             Console::out('  --trust           Trust the signing keys of updated packages without prompting');
             Console::out('  --skip-signature-check');
             Console::out('                    Install updates even if their signature check fails');
+            Console::out('  --allow-hooks     Run the pre/post-compile commands of updates built from source without asking');
             Console::out('  --build-source, --bs');
             Console::out('                    Build updates from source instead of using prebuilt packages');
             Console::out('  --<repository>-auth=<entry>');
