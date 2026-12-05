@@ -145,6 +145,13 @@
                     continue; // Invalid header, skip
                 }
 
+                // Refuse entries that would escape the destination (absolute, drive-letter or '..' paths)
+                $normalizedName = str_replace('\\', '/', $fileInfo['name']);
+                if(str_starts_with($normalizedName, '/') || preg_match('/^[A-Za-z]:/', $normalizedName) || in_array('..', explode('/', $normalizedName), true))
+                {
+                    throw new OperationException(sprintf('Refusing to extract a tar entry with an unsafe path: %s', $fileInfo['name']));
+                }
+
                 // Build full path
                 $fullPath = rtrim($destinationPath, '/') . '/' . ltrim($fileInfo['name'], '/');
 
@@ -194,7 +201,7 @@
                     {
                         try
                         {
-                            IO::chmod($fullPath, $fileInfo['mode']);
+                            IO::chmod($fullPath, $fileInfo['mode'] & 0777); // never apply setuid/setgid/sticky bits from an archive
                         }
                         catch(IOException)
                         {
