@@ -650,4 +650,13 @@
             $this->assertEquals('Hello WORLD hi world', $result);
         }
 
+        /**
+         * Test redactUrl strips credentials and query strings while preserving valid URL components
+         */
+        public function testRedactUrlStripsCredentialsAndQuery(): void
+        {
+            $this->assertSame('https://host.example:8443/x/y.zip', Utilities::redactUrl('https://user:pass@host.example:8443/x/y.zip?token=secret#frag'));
+            $this->assertSame('https://codeload.github.com/a/b', Utilities::redactUrl('https://codeload.github.com/a/b?token=abc'));
+            $this->assertSame('not a url', Utilities::redactUrl('not a url'));
+        }
     }
