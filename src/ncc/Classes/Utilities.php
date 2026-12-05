@@ -59,6 +59,23 @@
         }
 
         /**
+         * Strips credentials (user:pass@) and the query string from a URL so it is safe to show in messages
+         *
+         * @param string $url The URL to redact
+         * @return string The URL without credentials or query string, or the input if it is not a parsable URL
+         */
+        public static function redactUrl(string $url): string
+        {
+            $parts = parse_url($url);
+            if($parts === false || !isset($parts['host']))
+            {
+                return $url;
+            }
+
+            return (isset($parts['scheme']) ? $parts['scheme'] . '://' : '//') . $parts['host'] . (isset($parts['port']) ? ':' . $parts['port'] : '') . ($parts['path'] ?? '');
+        }
+
+        /**
          * Cleans an array by removing null values and empty nested arrays.
          * Recursively processes nested arrays to ensure all levels are cleaned.
          *
