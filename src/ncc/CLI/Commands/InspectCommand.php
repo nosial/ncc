@@ -121,7 +121,7 @@
 
             // =============== PACKAGE STRUCTURE INFORMATION ===============
             Console::out('=== Package Structure ===');
-            Console::out('Package Structure Version: ' . $packageReader->getPackageVersion());
+            Console::out('Package Structure Version: ' . Console::clean((string)$packageReader->getPackageVersion()));
             Console::out('Build Number: ' . bin2hex($packageReader->getHeader()->getBuildNumber()));
             Console::out('Compressed: ' . ($packageReader->getHeader()->isCompressed() ? 'Yes' : 'No'));
             Console::out('Statically Linked: ' . ($packageReader->getHeader()->isStaticallyLinked() ? 'Yes' : 'No'));
@@ -134,55 +134,55 @@
 
             // =============== ASSEMBLY INFORMATION ===============
             Console::out(PHP_EOL . '=== Assembly Information ===');
-            Console::out('Package: ' . $packageReader->getAssembly()->getPackage());
-            Console::out('Name: ' . $packageReader->getAssembly()->getName());
-            Console::out('Version: ' . $packageReader->getAssembly()->getVersion());
+            Console::out('Package: ' . Console::clean((string)$packageReader->getAssembly()->getPackage()));
+            Console::out('Name: ' . Console::clean((string)$packageReader->getAssembly()->getName()));
+            Console::out('Version: ' . Console::clean((string)$packageReader->getAssembly()->getVersion()));
             
             if($packageReader->getAssembly()->getDescription())
             {
-                Console::out('Description: ' . $packageReader->getAssembly()->getDescription());
+                Console::out('Description: ' . Console::clean((string)$packageReader->getAssembly()->getDescription()));
             }
             
             if($packageReader->getAssembly()->getAuthor())
             {
-                Console::out('Author: ' . $packageReader->getAssembly()->getAuthor());
+                Console::out('Author: ' . Console::clean((string)$packageReader->getAssembly()->getAuthor()));
             }
             
             if($packageReader->getAssembly()->getOrganization())
             {
-                Console::out('Organization: ' . $packageReader->getAssembly()->getOrganization());
+                Console::out('Organization: ' . Console::clean((string)$packageReader->getAssembly()->getOrganization()));
             }
             
             if($packageReader->getAssembly()->getProduct())
             {
-                Console::out('Product: ' . $packageReader->getAssembly()->getProduct());
+                Console::out('Product: ' . Console::clean((string)$packageReader->getAssembly()->getProduct()));
             }
             
             if($packageReader->getAssembly()->getLicense())
             {
-                Console::out('License: ' . $packageReader->getAssembly()->getLicense());
+                Console::out('License: ' . Console::clean((string)$packageReader->getAssembly()->getLicense()));
             }
             
             if($packageReader->getAssembly()->getUrl())
             {
-                Console::out('URL: ' . $packageReader->getAssembly()->getUrl());
+                Console::out('URL: ' . Console::clean((string)$packageReader->getAssembly()->getUrl()));
             }
             
             if($packageReader->getAssembly()->getCopyright())
             {
-                Console::out('Copyright: ' . $packageReader->getAssembly()->getCopyright());
+                Console::out('Copyright: ' . Console::clean((string)$packageReader->getAssembly()->getCopyright()));
             }
             
             if($packageReader->getAssembly()->getTrademark())
             {
-                Console::out('Trademark: ' . $packageReader->getAssembly()->getTrademark());
+                Console::out('Trademark: ' . Console::clean((string)$packageReader->getAssembly()->getTrademark()));
             }
 
             // =============== EXECUTION POINTS ===============
             Console::out(PHP_EOL . '=== Execution Points ===');
             if($packageReader->getHeader()->getEntryPoint())
             {
-                Console::out('Main Entry Point: ' . $packageReader->getHeader()->getEntryPoint());
+                Console::out('Main Entry Point: ' . Console::clean((string)$packageReader->getHeader()->getEntryPoint()));
             }
             else
             {
@@ -191,7 +191,7 @@
             
             if($packageReader->getHeader()->getWebEntryPoint())
             {
-                Console::out('Web Entry Point: ' . $packageReader->getHeader()->getWebEntryPoint());
+                Console::out('Web Entry Point: ' . Console::clean((string)$packageReader->getHeader()->getWebEntryPoint()));
             }
             
             $preInstall = $packageReader->getHeader()->getPreInstall();
@@ -314,7 +314,6 @@
 
             // =============== SIGNATURES ===============
             self::printSignatures($packageReader);
-
             return 0;
         }
 
