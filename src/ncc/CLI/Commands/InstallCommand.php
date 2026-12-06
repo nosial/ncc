@@ -95,6 +95,7 @@
             $optimized = $argv['optimized'] ?? $argv['O'] ?? false;
             $trust = $argv['trust'] ?? false;
             $skipSignatureCheck = $argv['skip-signature-check'] ?? false;
+            $allowHooks = $argv['allow-hooks'] ?? false;
             
             // Build options array
             $options = [];
@@ -109,6 +110,10 @@
             if($skipSignatureCheck)
             {
                 $options[] = 'skip-signature-check';
+            }
+            if($allowHooks)
+            {
+                $options[] = 'allow-hooks';
             }
             if($skipDependencies)
             {
@@ -163,14 +168,14 @@
                     return 1;
                 }
 
-                Console::out("Package found: " . $packageReader->getAssembly()->getPackage() . "=" . $packageReader->getAssembly()->getVersion());
+                Console::out("Package found: " . Console::clean($packageReader->getAssembly()->getPackage() . "=" . $packageReader->getAssembly()->getVersion()));
                 if(!$packageReader->getHeader()->getUpdateSource())
                 {
                     Console::warning("This package does not specify an update source. This package will not receive updates automatically.");
                 }
                 else
                 {
-                    Console::out("Update source: " . $packageReader->getHeader()->getUpdateSource());
+                    Console::out("Update source: " . Console::clean((string)$packageReader->getHeader()->getUpdateSource()));
                 }
 
                 if($packageReader->getHeader()->getRepositories() !== null)
@@ -181,7 +186,7 @@
                     }
                     elseif($packageReader->getHeader()->getMainRepository() !== null)
                     {
-                        Console::out("Repository: " . $packageReader->getHeader()->getMainRepository()->getHost());
+                        Console::out("Repository: " . Console::clean($packageReader->getHeader()->getMainRepository()->getHost()));
                     }
 
                     if($skipRepositories)
@@ -594,6 +599,8 @@
                 Logger::getLogger()?->debug(sprintf('No update source is declared by %s, using %s', $source, $updateSource));
             }
 
+            self::confirmBuildHooks($compiler->getProjectConfiguration(), (string)$source, $options);
+
             // Stage: Compile
             // Build & install the project
             try
@@ -799,6 +806,52 @@
             }
         }
 
+        /**
+         * Building a remote source project runs its pre-compile and post-compile execution units, which are
+         * arbitrary commands from a third party. They only run if the user confirms, or if --allow-hooks is given;
+         * non-interactive sessions refuse them otherwise.
+         *
+         * @param Project $project The project configuration about to be built
+         * @param string $source The package source being installed, for messages
+         * @param array $options The parsed install options
+         * @return void
+         * @throws OperationException If the hooks are not allowed
+         */
+        private static function confirmBuildHooks(Project $project, string $source, array $options): void
+        {
+            $hooks = array_merge($project->getPreCompile() ?? [], $project->getPostCompile() ?? []);
+            if(count($hooks) === 0 || $options['allow-hooks'])
+            {
+                return;
+            }
+
+            if($options['yes'] || !Console::isInteractive())
+            {
+                Console::clearInlineProgress();
+                throw new OperationException(sprintf('%s runs build hooks (%s), use --allow-hooks to allow them', $source, Console::clean(implode(', ', $hooks))));
+            }
+
+            Console::clearInlineProgress();
+            Console::warning(sprintf('Building %s will run the following commands from its project.yml:', $source));
+            foreach($hooks as $unitName)
+            {
+                $unit = $project->getExecutionUnit($unitName);
+                Console::out(sprintf('  %s: %s', Console::clean($unitName), Console::clean($unit?->getEntryPoint() ?? '(undefined)')));
+            }
+
+            $answer = strtolower(trim(Console::prompt('Allow these commands to run? (y/n, default: n): ')));
+            if($answer !== 'y' && $answer !== 'yes')
+            {
+                throw new OperationException(sprintf('Installation of %s aborted, its build hooks were not allowed', $source));
+            }
+        }
+
+        /**
+         * Parses installation options into a normalized set of boolean flags, including trust defaults from the NCC_TRUST environment variable.
+         *
+         * @param array $options The options to parse, either as named boolean values or string option aliases
+         * @return array The normalized option flags
+         */
         private static function parseOptions(array $options): array
         {
             $trustEnvironment = getenv('NCC_TRUST');
@@ -806,6 +859,7 @@
                 'yes' => false,
                 'trust' => $trustEnvironment !== false && in_array(strtolower(trim($trustEnvironment)), ['1', 'true', 'yes'], true),
                 'skip-signature-check' => false,
+                'allow-hooks' => false,
                 'skip-repositories' => false,
                 'skip-dependencies' => false,
                 'skip-extensions' => false,
@@ -888,6 +942,10 @@
 
                     case 'skip-signature-check':
                         $results['skip-signature-check'] = true;
+                        break;
+
+                    case 'allow-hooks':
+                        $results['allow-hooks'] = true;
                         break;
                 }
             }
@@ -990,6 +1048,8 @@
             Console::out('                    the same as answering "y" to the trust prompt (also set by NCC_TRUST=1)');
             Console::out('  --skip-signature-check');
             Console::out('                    Install packages that fail signature verification (not recommended)');
+            Console::out('  --allow-hooks     Run the pre/post-compile commands of projects built from source without');
+            Console::out('                    asking (they are refused in non-interactive sessions otherwise)');
             Console::out('  --<repository>-auth=<entry>');
             Console::out('                    Authenticate using the specified vault entry for a repository');
             Console::out('                    Example: --github-auth=mytoken');
