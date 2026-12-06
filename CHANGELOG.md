@@ -5,9 +5,31 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [3.1.16] - Ongoing
+## [3.1.16] - 2026-12-06
 
-This is an ongoing update
+This update introduce regular security updates
+
+### Added
+ - Added the `--allow-hooks` option to `ncc install`, `ncc update` and `ncc project install`. Building a project from
+   a remote source runs its pre-compile and post-compile execution units, which are arbitrary commands from a third
+   party; ncc now lists them and asks for confirmation first. Non-interactive sessions and `--yes` refuse them unless
+   `--allow-hooks` is given
+
+### Changed
+ - Package metadata printed by `ncc inspect` and `ncc install` (assembly properties, entry points, update source,
+   repository host) and signer descriptions have control characters, including ANSI escape sequences, removed so a
+   package cannot rewrite the terminal
+ - Credentials and query strings are removed from URLs shown in download progress and error messages
+ - Requests to GitHub, GitLab, Gitea and Packagist time out after 30 seconds without connecting or receiving data,
+   instead of hanging indefinitely
+
+### Fixed
+ - Tar archive extraction refuses entries with absolute, drive-letter or `..` paths that would be written outside the
+   destination directory, and no longer applies setuid, setgid or sticky bits from the archive
+ - Package downloads only follow HTTP and HTTPS redirects, no longer save a 4xx/5xx error page as the package and abort
+   stalled transfers
+ - GitLab tag archive lookups no longer follow redirects, which resent the `Private-Token` header to any host the
+   redirect pointed to
 
 
 
