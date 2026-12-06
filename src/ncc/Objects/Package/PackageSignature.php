@@ -23,6 +23,7 @@
     namespace ncc\Objects\Package;
 
     use InvalidArgumentException;
+    use ncc\Classes\Console;
     use ncc\Enums\SignerType;
     use ncc\Interfaces\SerializableInterface;
     use function msgpack_pack;
@@ -175,7 +176,7 @@
          */
         public function describeSigner(): string
         {
-            return sprintf('%s "%s"', $this->signerType->value, $this->signer);
+            return sprintf('%s "%s"', $this->signerType->value, Console::clean($this->signer));
         }
 
         /**
