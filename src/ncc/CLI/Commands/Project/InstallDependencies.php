@@ -188,7 +188,8 @@
                 'skip-extensions' => $skipExtensions,
                 'reinstall' => $reinstall,
                 'yes' => $autoConfirm,
-                'skip-signature-check' => $argv['skip-signature-check'] ?? false
+                'skip-signature-check' => $argv['skip-signature-check'] ?? false,
+                'allow-hooks' => $argv['allow-hooks'] ?? false
             ];
 
             // Only pass --trust when given so NCC_TRUST=1 still applies otherwise
