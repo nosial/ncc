@@ -469,4 +469,13 @@ class ConsoleProgressTest extends TestCase
         $property->setAccessible(true);
         $property->setValue(null, $smooth);
     }
+
+    /**
+     * Verifies that console string cleaning strips control characters while preserving tabs and newlines.
+     */
+    public function testCleanStripsControlCharacters(): void
+    {
+        $this->assertSame('[2Jevil[31mred', Console::clean("\x1b[2Jevil\x1b[31mred\x07"));
+        $this->assertSame("tab\tand\nnewline", Console::clean("tab\tand\nnewline"));
+    }
 }
