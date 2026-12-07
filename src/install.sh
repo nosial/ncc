@@ -28,6 +28,7 @@ MIN_PHP_VERSION="8.4.1"
 # The first patched release of each PHP branch, versions of these branches older than the listed release have known
 # security vulnerabilities and a warning is printed, eg; "8.5.12 8.4.27"
 PHP_SECURITY_VERSIONS="8.5.12 8.4.27"
+PHAR_URL="https://github.com/nosial/ncc/releases/latest/download/ncc.phar"
 
 # Color output support (fallback to no color if not supported)
 if [ -t 1 ]; then
@@ -290,12 +291,26 @@ find_phar() {
     elif [ -f "$SCRIPT_DIR/../ncc.phar" ]; then
         PHAR_FILE="$SCRIPT_DIR/../ncc.phar"
     else
-        print_error "Could not find ncc.phar file"
-        print_error "Searched in:"
-        print_error "  - $SCRIPT_DIR/ncc.phar"
-        print_error "  - $SCRIPT_DIR/../target/ncc.phar"
-        print_error "  - $SCRIPT_DIR/../ncc.phar"
-        exit 1
+        print_info "ncc.phar not found locally, downloading the latest release from $PHAR_URL"
+        PHAR_FILE=$(mktemp) || {
+            print_error "Failed to create a temporary file"
+            exit 1
+        }
+        trap 'rm -f "$PHAR_FILE"' EXIT
+
+        if command -v curl >/dev/null 2>&1; then
+            curl -fsSL -o "$PHAR_FILE" "$PHAR_URL"
+        elif command -v wget >/dev/null 2>&1; then
+            wget -qO "$PHAR_FILE" "$PHAR_URL"
+        else
+            print_error "curl or wget is required to download ncc.phar"
+            exit 1
+        fi
+
+        if [ $? -ne 0 ] || [ ! -s "$PHAR_FILE" ]; then
+            print_error "Failed to download ncc.phar from $PHAR_URL"
+            exit 1
+        fi
     fi
     
     print_info "Found ncc.phar: $PHAR_FILE"

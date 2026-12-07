@@ -9,6 +9,17 @@ trying to ensure (somewhat) compatibility with existing composer packages.
 Version 3.+ is a complete rewrite of ncc, with a new architecture and design aiming to have better code maintainability
 with a less-chaotic/hacky approach, allowing you to compile your php projects into a ncc, phar or a single php file.
 
+## Installation
+
+Install the latest release with a single command (requires PHP 8.4.1+ and curl):
+
+```sh
+curl -fsSL https://github.com/nosial/ncc/releases/latest/download/install.sh | sh
+```
+
+To uninstall, run `curl -fsSL https://github.com/nosial/ncc/releases/latest/download/install.sh | sh -s -- uninstall`.
+To install from source instead, run `make install`.
+
 ## Documentation
 
 The documentation/usage manual for ncc can be found at [DOCUMENTATION.md](DOCUMENTATION.md).
