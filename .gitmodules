@@ -31,3 +31,117 @@
 [submodule "dependencies/fslib"]
 	path = dependencies/fslib
 	url = https://github.com/nosial/fslib
+[submodule "dependencies/pie"]
+	path = dependencies/pie
+	url = https://github.com/php/pie
+[submodule "dependencies/composer-ca-bundle"]
+	path = dependencies/composer-ca-bundle
+	url = https://github.com/composer/ca-bundle.git
+[submodule "dependencies/composer-class-map-generator"]
+	path = dependencies/composer-class-map-generator
+	url = https://github.com/composer/class-map-generator.git
+[submodule "dependencies/composer-composer"]
+	path = dependencies/composer-composer
+	url = https://github.com/composer/composer.git
+[submodule "dependencies/composer-metadata-minifier"]
+	path = dependencies/composer-metadata-minifier
+	url = https://github.com/composer/metadata-minifier.git
+[submodule "dependencies/composer-pcre"]
+	path = dependencies/composer-pcre
+	url = https://github.com/composer/pcre.git
+[submodule "dependencies/composer-spdx-licenses"]
+	path = dependencies/composer-spdx-licenses
+	url = https://github.com/composer/spdx-licenses.git
+[submodule "dependencies/composer-xdebug-handler"]
+	path = dependencies/composer-xdebug-handler
+	url = https://github.com/composer/xdebug-handler.git
+[submodule "dependencies/fidry-cpu-core-counter"]
+	path = dependencies/fidry-cpu-core-counter
+	url = https://github.com/theofidry/cpu-core-counter.git
+[submodule "dependencies/illuminate-container"]
+	path = dependencies/illuminate-container
+	url = https://github.com/illuminate/container.git
+[submodule "dependencies/illuminate-contracts"]
+	path = dependencies/illuminate-contracts
+	url = https://github.com/illuminate/contracts.git
+[submodule "dependencies/justinrainbow-json-schema"]
+	path = dependencies/justinrainbow-json-schema
+	url = https://github.com/jsonrainbow/json-schema.git
+[submodule "dependencies/marc-mabe-php-enum"]
+	path = dependencies/marc-mabe-php-enum
+	url = https://github.com/marc-mabe/php-enum.git
+[submodule "dependencies/psr-clock"]
+	path = dependencies/psr-clock
+	url = https://github.com/php-fig/clock.git
+[submodule "dependencies/psr-container"]
+	path = dependencies/psr-container
+	url = https://github.com/php-fig/container.git
+[submodule "dependencies/psr-event-dispatcher"]
+	path = dependencies/psr-event-dispatcher
+	url = https://github.com/php-fig/event-dispatcher.git
+[submodule "dependencies/psr-log"]
+	path = dependencies/psr-log
+	url = https://github.com/php-fig/log.git
+[submodule "dependencies/psr-simple-cache"]
+	path = dependencies/psr-simple-cache
+	url = https://github.com/php-fig/simple-cache.git
+[submodule "dependencies/react-promise"]
+	path = dependencies/react-promise
+	url = https://github.com/reactphp/promise.git
+[submodule "dependencies/seld-jsonlint"]
+	path = dependencies/seld-jsonlint
+	url = https://github.com/Seldaek/jsonlint.git
+[submodule "dependencies/seld-phar-utils"]
+	path = dependencies/seld-phar-utils
+	url = https://github.com/Seldaek/phar-utils.git
+[submodule "dependencies/seld-signal-handler"]
+	path = dependencies/seld-signal-handler
+	url = https://github.com/Seldaek/signal-handler.git
+[submodule "dependencies/symfony-clock"]
+	path = dependencies/symfony-clock
+	url = https://github.com/symfony/clock.git
+[submodule "dependencies/symfony-console"]
+	path = dependencies/symfony-console
+	url = https://github.com/symfony/console.git
+[submodule "dependencies/symfony-event-dispatcher"]
+	path = dependencies/symfony-event-dispatcher
+	url = https://github.com/symfony/event-dispatcher.git
+[submodule "dependencies/symfony-event-dispatcher-contracts"]
+	path = dependencies/symfony-event-dispatcher-contracts
+	url = https://github.com/symfony/event-dispatcher-contracts.git
+[submodule "dependencies/symfony-filesystem"]
+	path = dependencies/symfony-filesystem
+	url = https://github.com/symfony/filesystem.git
+[submodule "dependencies/symfony-finder"]
+	path = dependencies/symfony-finder
+	url = https://github.com/symfony/finder.git
+[submodule "dependencies/symfony-polyfill-intl-grapheme"]
+	path = dependencies/symfony-polyfill-intl-grapheme
+	url = https://github.com/symfony/polyfill-intl-grapheme.git
+[submodule "dependencies/symfony-polyfill-intl-normalizer"]
+	path = dependencies/symfony-polyfill-intl-normalizer
+	url = https://github.com/symfony/polyfill-intl-normalizer.git
+[submodule "dependencies/symfony-polyfill-mbstring"]
+	path = dependencies/symfony-polyfill-mbstring
+	url = https://github.com/symfony/polyfill-mbstring.git
+[submodule "dependencies/symfony-polyfill-php83"]
+	path = dependencies/symfony-polyfill-php83
+	url = https://github.com/symfony/polyfill-php83.git
+[submodule "dependencies/symfony-polyfill-php84"]
+	path = dependencies/symfony-polyfill-php84
+	url = https://github.com/symfony/polyfill-php84.git
+[submodule "dependencies/symfony-service-contracts"]
+	path = dependencies/symfony-service-contracts
+	url = https://github.com/symfony/service-contracts.git
+[submodule "dependencies/symfony-string"]
+	path = dependencies/symfony-string
+	url = https://github.com/symfony/string.git
+[submodule "dependencies/thecodingmachine-safe"]
+	path = dependencies/thecodingmachine-safe
+	url = https://github.com/thecodingmachine/safe.git
+[submodule "dependencies/thephpf-attestation"]
+	path = dependencies/thephpf-attestation
+	url = https://github.com/ThePHPF/attestation.git
+[submodule "dependencies/webmozart-assert"]
+	path = dependencies/webmozart-assert
+	url = https://github.com/webmozarts/assert.git
