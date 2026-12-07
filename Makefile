@@ -1,4 +1,4 @@
-VERSION := 3.1.17
+VERSION := 3.2.0
 BUILD ?= $(shell git rev-parse --short HEAD 2>/dev/null || printf unknown)
 
 SOURCE_PATH = src/ncc
@@ -15,6 +15,52 @@ DEPENDENCY_SEMVER = dependencies/semver/src/*
 DEPENDENCY_RANDOM_COMPAT = dependencies/random_compat/lib
 DEPENDENCY_PHP_ENCRYPTION = dependencies/php-encryption/src
 DEPENDENCY_FSLIB = dependencies/fslib/src/fslib
+DEPENDENCY_PIE = dependencies/pie
+PIE_VERSION = $(shell git -C $(DEPENDENCY_PIE) describe --tags $$(git rev-parse ":$(DEPENDENCY_PIE)") 2>/dev/null || printf unknown)
+PIE_PACKAGES = \
+	composer/ca-bundle:composer-ca-bundle \
+	composer/class-map-generator:composer-class-map-generator \
+	composer/composer:composer-composer \
+	composer/metadata-minifier:composer-metadata-minifier \
+	composer/pcre:composer-pcre \
+	composer/semver:semver \
+	composer/spdx-licenses:composer-spdx-licenses \
+	composer/xdebug-handler:composer-xdebug-handler \
+	fidry/cpu-core-counter:fidry-cpu-core-counter \
+	illuminate/container:illuminate-container \
+	illuminate/contracts:illuminate-contracts \
+	justinrainbow/json-schema:justinrainbow-json-schema \
+	marc-mabe/php-enum:marc-mabe-php-enum \
+	psr/clock:psr-clock \
+	psr/container:psr-container \
+	psr/event-dispatcher:psr-event-dispatcher \
+	psr/log:psr-log \
+	psr/simple-cache:psr-simple-cache \
+	react/promise:react-promise \
+	seld/jsonlint:seld-jsonlint \
+	seld/phar-utils:seld-phar-utils \
+	seld/signal-handler:seld-signal-handler \
+	symfony/clock:symfony-clock \
+	symfony/console:symfony-console \
+	symfony/deprecation-contracts:deprecation-contracts \
+	symfony/event-dispatcher:symfony-event-dispatcher \
+	symfony/event-dispatcher-contracts:symfony-event-dispatcher-contracts \
+	symfony/filesystem:symfony-filesystem \
+	symfony/finder:symfony-finder \
+	symfony/polyfill-ctype:polyfill-ctype \
+	symfony/polyfill-intl-grapheme:symfony-polyfill-intl-grapheme \
+	symfony/polyfill-intl-normalizer:symfony-polyfill-intl-normalizer \
+	symfony/polyfill-mbstring:symfony-polyfill-mbstring \
+	symfony/polyfill-php83:symfony-polyfill-php83 \
+	symfony/polyfill-php84:symfony-polyfill-php84 \
+	symfony/process:Process \
+	symfony/service-contracts:symfony-service-contracts \
+	symfony/string:symfony-string \
+	thecodingmachine/safe:thecodingmachine-safe \
+	thephpf/attestation:thephpf-attestation \
+	webmozart/assert:webmozart-assert
+PIE_NAMESPACES = Php(?:\\\\|\\)Pie|Composer|Symfony|Safe|JsonSchema|Illuminate|ThePhpFoundation|Fidry|Psr|Seld|React|MabeEnum|Webmozart
+PIE_RENAME = s{(?<![\w\\])(\\\\|\\)?($(PIE_NAMESPACES))(?=(\\\\|\\|;))}{my $$s = $$3 eq ";" ? "\\" : $$3; ($$1 // "") . join($$s, "ncc", "Libraries", "pie", $$2)}ge
 
 .PHONY: build clean dependencies install
 
@@ -30,7 +76,8 @@ dependencies: src/ncc/Libraries/pal \
 	src/ncc/Libraries/semver \
 	src/ncc/Libraries/random_compat \
 	src/ncc/Libraries/PhpEncryption \
-	src/ncc/Libraries/fslib
+	src/ncc/Libraries/fslib \
+	src/ncc/Libraries/pie
 
 clean:
 	rm -rf $(TARGET_DIR)
@@ -53,7 +100,7 @@ target/Autoloader.php:
 	php -r " \
 		require 'src/ncc/Libraries/pal/Autoloader.php'; \
 		use function ncc\Libraries\pal\generate_autoloader; \
-		file_put_contents('$(TARGET_BUILD)/Autoloader.php', generate_autoloader('$(TARGET_BUILD)')); \
+		file_put_contents('$(TARGET_BUILD)/Autoloader.php', generate_autoloader('$(TARGET_BUILD)', ['exclude' => ['Libraries/pie/*']])); \
 	"
 
 target/ncc.phar: target
@@ -193,3 +240,32 @@ src/ncc/Libraries/fslib:
 		-e 's/use fslib\\/use ncc\\Libraries\\fslib\\/g' \
 		-e 's/use LogLib2\\/use ncc\\Libraries\\LogLib2\\/g' \
 		{} \;
+
+src/ncc/Libraries/pie:
+	mkdir -p src/ncc/Libraries/pie
+	commit=$$(git rev-parse ":$(DEPENDENCY_PIE)") && git -C $(DEPENDENCY_PIE) cat-file -e $$commit && \
+		git -C $(DEPENDENCY_PIE) archive $$commit src resources LICENSE.md README.md | tar -x -C src/ncc/Libraries/pie
+	for entry in $(PIE_PACKAGES); do \
+		package=$${entry%%:*}; directory=dependencies/$${entry#*:}; \
+		commit=$$(git rev-parse ":$$directory") && git -C $$directory cat-file -e $$commit || { echo "$$directory is missing its pinned commit, run: git submodule update --init $$directory" >&2; exit 1; }; \
+		mkdir -p src/ncc/Libraries/pie/vendor/$$package && \
+		git -C $$directory archive $$commit | tar -x -C src/ncc/Libraries/pie/vendor/$$package || exit 1; \
+	done
+	sed -i 's/@pie_version@/$(PIE_VERSION)/' src/ncc/Libraries/pie/src/Util/PieVersion.php
+	find src/ncc/Libraries/pie -name "*.php" -exec perl -pi -e '$(PIE_RENAME)' {} +
+	php -r " \
+		\$$root = 'src/ncc/Libraries/pie'; \
+		\$$files = []; \
+		foreach(glob(\$$root . '/vendor/*/*/composer.json') as \$$manifest) { \
+			\$$package = json_decode(file_get_contents(\$$manifest), true); \
+			foreach(\$$package['autoload']['files'] ?? [] as \$$file) { \
+				\$$files[] = substr(dirname(\$$manifest), strlen(\$$root) + 1) . '/' . \$$file; \
+			} \
+		} \
+		file_put_contents(\$$root . '/autoload_files.php', '<?php' . PHP_EOL . 'return ' . var_export(\$$files, true) . ';' . PHP_EOL); \
+	"
+	php -r " \
+		require 'src/ncc/Libraries/pal/Autoloader.php'; \
+		use function ncc\Libraries\pal\generate_autoloader; \
+		file_put_contents('src/ncc/Libraries/pie/Autoloader.php', generate_autoloader('src/ncc/Libraries/pie', ['include_static' => false])); \
+	"
