@@ -39,6 +39,7 @@
     use ncc\Objects\PackageSource;
     use ncc\Objects\Project;
     use ncc\Objects\RepositoryConfiguration;
+    use ncc\RepositoryClients\PieRepository;
     use ncc\Objects\Signing\TrustedKey;
     use ncc\Runtime;
 
@@ -178,6 +179,13 @@
                     Console::out("Update source: " . Console::clean((string)$packageReader->getHeader()->getUpdateSource()));
                 }
 
+                $pieExtensions = array_filter($packageReader->getHeader()->getDependencyReferences(), static fn(DependencyReference $dependency) => PieRepository::isPieSource($dependency->getSource()));
+                if(count($pieExtensions) > 0 && !$skipExtensions)
+                {
+                    Console::out("PHP extensions (installed using pie if missing): " . Console::clean(implode(', ', array_map(static fn(DependencyReference $dependency) => PieRepository::toRequest($dependency->getSource()), $pieExtensions))));
+                    Console::out("Missing build tools and system dependencies for these extensions will be installed using your system's package manager.");
+                }
+
                 if($packageReader->getHeader()->getRepositories() !== null)
                 {
                     if($packageReader->getHeader()->getMainRepository() !== null && $packageReader->getHeader()->getMainRepository()->getName() !== $packageReader->getHeader()->getUpdateSource()?->getRepository())
@@ -215,7 +223,14 @@
                     }
                 }
 
-                $installedPackages = Console::withProgressScope(0.0, 1.0, static fn() => self::installFromFile($packageReader, $options, []));
+                try
+                {
+                    $installedPackages = Console::withProgressScope(0.0, 1.0, static fn() => self::installFromFile($packageReader, $options, []));
+                }
+                catch(Exception $e)
+                {
+                    return self::installFailed($packageReader->getAssembly()->getPackage(), $e);
+                }
             }
             else
             {
@@ -235,7 +250,7 @@
                     return 1;
                 }
 
-                if(!Runtime::repositoryExists($packageSource->getRepository()))
+                if(Runtime::getRepository($packageSource->getRepository()) === null)
                 {
                     Console::error(sprintf('Cannot install "%s", unknown remote repository "%s"', $packageSource, $packageSource->getRepository()));
                     return 1;
@@ -243,7 +258,16 @@
 
                 if(!$autoConfirm)
                 {
-                    Console::out(sprintf("You are about to download and install %s from a remote repository", $packageSource));
+                    if(PieRepository::isPieSource($packageSource))
+                    {
+                        Console::out(sprintf("You are about to build and install the PHP extension %s using pie", Console::clean(PieRepository::toRequest($packageSource))));
+                        Console::out("Missing build tools and system dependencies will be installed using your system's package manager.");
+                    }
+                    else
+                    {
+                        Console::out(sprintf("You are about to download and install %s from a remote repository", $packageSource));
+                    }
+
                     $input = Console::prompt("Do you want to proceed with the installation? (y/n): ");
                     if(!(strtolower($input) === 'y' || strtolower($input) === 'yes'))
                     {
@@ -252,7 +276,14 @@
                     }
                 }
 
-                $installedPackages = Console::withProgressScope(0.0, 1.0, static fn() => self::installFromRemote($packageSource, $options, [], $repositoryAuth));
+                try
+                {
+                    $installedPackages = Console::withProgressScope(0.0, 1.0, static fn() => self::installFromRemote($packageSource, $options, [], $repositoryAuth));
+                }
+                catch(Exception $e)
+                {
+                    return self::installFailed((string)$packageSource, $e);
+                }
             }
 
             if(count($installedPackages) === 0)
@@ -271,6 +302,21 @@
             }
 
             return 0;
+        }
+
+        /**
+         * Reports a failed installation without a stack trace, the trace is still logged at the debug level
+         *
+         * @param string $package The package that failed to install
+         * @param Exception $e The exception that caused the failure
+         * @return int The exit code
+         */
+        private static function installFailed(string $package, Exception $e): int
+        {
+            Console::clearInlineProgress();
+            Logger::getLogger()?->debug(sprintf('Installation of %s failed: %s', $package, $e));
+            Console::error(sprintf('Failed to install %s: %s', Console::clean($package), Console::clean($e->getMessage())));
+            return 1;
         }
 
         /**
@@ -358,13 +404,18 @@
                 }
             }
 
-            // Install all dependencies first if it's not statically linked
-            if(!$options['skip-dependencies'] && !$packageReader->getHeader()->isStaticallyLinked())
+            // Install all dependencies first, statically linked packages embed theirs except for PHP extensions
+            if(!$options['skip-dependencies'])
             {
                 $pendingDependencies = [];
                 /** @var DependencyReference $dependency */
                 foreach($packageReader->getHeader()->getDependencyReferences() as $dependency)
                 {
+                    if($packageReader->getHeader()->isStaticallyLinked() && !PieRepository::isPieSource($dependency->getSource()))
+                    {
+                        continue;
+                    }
+
                     if(!self::isDependencyPending($dependency, $installed))
                     {
                         continue;
@@ -408,6 +459,12 @@
          */
         private static function isDependencyPending(DependencyReference $dependency, array $installed): bool
         {
+            // PHP extensions aren't ncc packages, PieRepository checks whether they're installed
+            if(PieRepository::isPieSource($dependency->getSource()))
+            {
+                return true;
+            }
+
             $depIdentifier = sprintf("%s=%s", $dependency->getPackage(), $dependency->getVersion());
 
             // Check if already in the installed list (current session)
@@ -433,11 +490,30 @@
                 throw new OperationException(sprintf('Cannot install "%s", a remote repository is required', $source));
             }
 
-            if(!Runtime::repositoryExists($source->getRepository()))
+            if(Runtime::getRepository($source->getRepository()) === null)
             {
                 throw new OperationException(sprintf('Cannot install "%s", unknown remote repository "%s"', $source, $source->getRepository()));
             }
-            
+
+            // pie repositories provide PHP extensions rather than ncc packages
+            if(PieRepository::isPieSource($source))
+            {
+                if($options['skip-extensions'])
+                {
+                    Logger::getLogger()?->verbose(sprintf('Skipping PHP extension %s, extensions are skipped', $source));
+                    return $installed;
+                }
+
+                /** @var PieRepository $repository */
+                $repository = Runtime::getRepository($source->getRepository())->createClient(self::resolveAuthentication($source->getRepository(), $repositoryAuth));
+                if($repository->installExtension($source, $options))
+                {
+                    $installed[] = (string)$source;
+                }
+
+                return $installed;
+            }
+
             Console::progressMessage(sprintf("Resolving package %s from repository %s", $source, $source->getRepository()));
             $authentication = self::resolveAuthentication($source->getRepository(), $repositoryAuth);
 
