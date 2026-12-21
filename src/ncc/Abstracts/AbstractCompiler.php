@@ -23,6 +23,7 @@
     namespace ncc\Abstracts;
 
     use InvalidArgumentException;
+    use ncc\RepositoryClients\PieRepository;
     use ncc\Classes\ExecutionUnitRunner;
     use ncc\Classes\FileCollector;
     use ncc\Libraries\fslib\IO;
@@ -659,6 +660,12 @@
          */
         private function resolveDependencyReaders(string $package, PackageSource $source, array &$visited): array
         {
+            // PHP extensions installed by pie have no package to link
+            if(PieRepository::isPieSource($source))
+            {
+                return [];
+            }
+
             // Check if this package has already been visited to prevent circular dependencies
             if(isset($visited[$package]))
             {
