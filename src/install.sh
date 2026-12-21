@@ -383,6 +383,7 @@ exec php \"$TARGET_PHAR\" --ncc-cli \"\$@\"
     $USE_SUDO $BIN_SCRIPT repo add --overwrite --name gitgud --type gitlab --host gitgud.io
     $USE_SUDO $BIN_SCRIPT repo add --overwrite --name codeberg --type gitea --host codeberg.org
     $USE_SUDO $BIN_SCRIPT repo add --overwrite --name n64 --type gitea --host git.n64.cc
+    $USE_SUDO $BIN_SCRIPT repo add --overwrite --name pie --type pie --host packagist.org
 
     print_success "Installation complete!"
     print_info "You can now run 'ncc' from anywhere in your terminal"
