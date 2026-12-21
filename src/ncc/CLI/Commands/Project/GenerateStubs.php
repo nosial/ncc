@@ -23,6 +23,7 @@
     namespace ncc\CLI\Commands\Project;
 
     use Exception;
+    use ncc\RepositoryClients\PieRepository;
     use ncc\Abstracts\AbstractCommandHandler;
     use ncc\Classes\Console;
     use ncc\Libraries\fslib\IO;
@@ -169,9 +170,13 @@
                 $packageSource = $depInfo['source'];
                 $packageVersion = $packageSource->getVersion() ?? 'latest';
 
+                if(PieRepository::isPieSource($packageSource))
+                {
+                    continue;
+                }
+
                 if(!Runtime::packageInstalled($packageName, $packageVersion))
                 {
-                    // Try to find any installed version if no exact match
                     $userManager = Runtime::getUserPackageManager();
                     $systemManager = Runtime::getSystemPackageManager();
                     
@@ -367,6 +372,11 @@
             foreach($dependencyReferences as $dependencyReference)
             {
                 $depPackageName = $dependencyReference->getPackage();
+
+                if(PieRepository::isPieSource($dependencyReference->getSource()))
+                {
+                    continue;
+                }
 
                 // Skip if already visited (circular dependency prevention) or already resolved
                 if(isset($visited[$depPackageName]) || isset($installedPackageReaders[$depPackageName]))
