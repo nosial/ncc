@@ -30,6 +30,7 @@
     use ncc\Classes\PackageReader;
     use ncc\Classes\PathResolver;
     use ncc\Classes\RepositoryManager;
+    use ncc\RepositoryClients\PieRepository;
     use ncc\Classes\StreamWrapper;
     use ncc\Classes\TrustStore;
     use ncc\Exceptions\OperationException;
@@ -164,6 +165,11 @@
                 Logger::getLogger()?->verbose(sprintf('Importing %d dependencies for: %s', count($packageReader->getHeader()->getDependencyReferences()), $packageName));
                 foreach($packageReader->getHeader()->getDependencyReferences() as $reference)
                 {
+                    if(PieRepository::isPieSource($reference->getSource()))
+                    {
+                        continue;
+                    }
+
                     Logger::getLogger()?->debug(sprintf('Importing dependency: %s@%s', $reference->getPackage(), $reference->getVersion()));
                     self::import($reference->getPackage(), $reference->getVersion());
                 }
@@ -730,7 +736,8 @@
          */
         public static function getRepository(string $name): ?RepositoryConfiguration
         {
-            return self::getSystemRepositoryManager()->getRepository($name) ?? self::getUserRepositoryManager()?->getRepository($name);
+            return self::getSystemRepositoryManager()->getRepository($name) ?? self::getUserRepositoryManager()?->getRepository($name)
+                ?? PieRepository::getBuiltinConfiguration($name);
         }
 
         /**
