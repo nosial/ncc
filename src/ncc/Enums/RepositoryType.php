@@ -28,4 +28,5 @@
         case GITHUB = 'github';
         case GITEA = 'gitea';
         case PACKAGIST = 'packagist';
+        case PIE = 'pie';
     }
