@@ -49,6 +49,7 @@ capabilities to improve the development process of php projects.
         * [Creating a project from scratch](#creating-a-project-from-scratch)
         * [Macro Variables](#macro-variables)
         * [Project Structure (root)](#project-structure-root)
+            * [PHP extensions (pie)](#php-extensions-pie)
         * [PackageSource Object](#packagesource-object)
         * [RepositoryConfiguration Object](#repositoryconfiguration-object)
         * [Assembly Object](#assembly-object)
@@ -516,6 +517,17 @@ This process simply copies all of the required PHP dependencies from the `depend
 submodules are located to the `src/ncc/Libraries/` while refactoring the namespaces to match the ncc internal structure
 as to not conflict with any other packages that may be using the same dependencies during the runtime.
 
+[pie](https://github.com/php/pie), which ncc uses to install PHP extensions, is bundled the same way. pie itself is the
+`dependencies/pie` submodule and each of its dependencies is a submodule in `dependencies/` (named `<vendor>-<package>`,
+eg; `dependencies/symfony-console`) pinned to the commit recorded in pie's `composer.lock`. `symfony/process`,
+`composer/semver`, `symfony/deprecation-contracts` and `symfony/polyfill-ctype` reuse ncc's own submodules. The
+`PIE_PACKAGES` list in the `Makefile` maps each package to its submodule. They are exported with `git archive` (so
+each repository's `export-ignore` rules leave out tests and documentation), renamed into `ncc\Libraries\pie\*` and
+given their own autoloader, which ncc only loads when a PHP extension is installed. To upgrade pie, check out the new
+tag in `dependencies/pie`, check out the commits from its updated `composer.lock` in each dependency's submodule, and
+update `PIE_PACKAGES` and the submodules for any packages that were added or removed. The build exports each submodule
+at the commit staged for it in ncc's index, so `git add` the updated submodules before building.
+
 
 ## Installing ncc
 
@@ -919,7 +931,33 @@ dependencies:
 ```
 
 This would define two dependencies for the project, the first dependency is `com.symfony.console` which comes from the remote source
-`symfony/console` with a version constraint of `^5.0
+`symfony/console` with a version constraint of `^5.0`
+
+#### PHP extensions (pie)
+
+PHP extensions can be declared as dependencies using a `pie` type repository, ncc installs them during package
+installation using [pie](https://github.com/php/pie) (PHP Installer for Extensions), which is bundled with ncc. The
+`pie` repository (Packagist) is configured by the installer and is built in when it isn't configured:
+
+```yml
+dependencies:
+  'ext.xdebug': 'xdebug/xdebug=3.4.0@pie'
+  'ext.apcu': 'apcu/apcu@pie'
+```
+
+The source is the extension's pie package name as published on [Packagist](https://packagist.org/extensions), not the
+extension name, and the version is optional (the latest compatible version is installed when omitted). Extensions that
+are already installed in a satisfying version are skipped (checked using the extension name from the package's
+metadata, eg; `mongodb/mongodb-extension` provides `mongodb`), `--reinstall` rebuilds them and `--skip-extensions` skips
+them entirely. ncc runs pie's resolve, build tools, system dependencies and install steps itself, reporting through its
+own progress bar. Building an extension requires `phpize`, `make` and a C compiler, and installing it into the system PHP
+usually requires root; when not running as root from an interactive terminal ncc authenticates with `sudo` (as found by
+pie, using whatever authentication sudo is configured for) once before building, and if sudo can't keep that
+authentication the progress bar is turned off so sudo can prompt during the build. Extensions can also come from a private Composer repository by adding it as a `pie` type repository,
+eg; `ncc repo add --name private-ext --type pie --host repo.example.com` and `vendor/ext@private-ext` (this also adds the
+repository to pie's `pie.json` for that PHP installation). Statically linked packages still install their extensions,
+since extensions can't be embedded. Extensions bundled with PHP itself (`php/*` in pie) cannot be installed this way;
+install them with your system's package manager and list them under `extensions` instead.
 
 ### PackageSource Object
 
@@ -1224,6 +1262,7 @@ their own repositories in their user scope if they wish to do so.
  - `gitlab`: The GitLab repository source, this repository allows ncc to retrieve packages directly from GitLab repositories
  - `codeberg`: The Codeberg repository source, this repository allows ncc to retrieve packages directly from Codeberg repositories
  - `gitgud`: The GitGud repository source (a GitLab instance), this repository allows ncc to retrieve packages directly from GitGud repositories
+ - `pie`: PHP extensions from Packagist, installed using pie (built in even when not configured)
 
 ### Adding a repository
 
@@ -1241,6 +1280,7 @@ repository implementations.
 - `github`: GitHub Repository
 - `gitlab`: GitLab Repository
 - `gitea`: Gitea Repository
+- `pie`: PHP extensions installed using pie, see [PHP extensions (pie)](#php-extensions-pie)
 
 Additional arguments can be provided:
 
