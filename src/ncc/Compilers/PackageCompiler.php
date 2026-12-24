@@ -37,6 +37,7 @@
     use ncc\Objects\Package\ComponentReference;
     use ncc\Objects\Package\Header;
     use ncc\Objects\ResolvedDependency;
+    use ncc\RepositoryClients\PieRepository;
 
     class PackageCompiler extends AbstractCompiler
     {
@@ -464,7 +465,16 @@
                 Logger::getLogger()?->debug(sprintf('Processing %d resolved dependency readers for header', count($dependencyReaders)));
                 
                 $addedDependencies = [];
-                
+
+                $extensions = [];
+                foreach($this->getPackageDependencies() as $packageName => $packageSource)
+                {
+                    if(PieRepository::isPieSource($packageSource))
+                    {
+                        $extensions[$packageName] = [$packageSource->getVersion() ?? 'latest', $packageSource];
+                    }
+                }
+
                 foreach($this->getDependencyReaders() as $resolvedDependency)
                 {
                     $packageReader = $resolvedDependency->getPackageReader();
@@ -472,7 +482,15 @@
                     {
                         continue;
                     }
-                    
+
+                    foreach($packageReader->getHeader()->getDependencyReferences() as $reference)
+                    {
+                        if(PieRepository::isPieSource($reference->getSource()))
+                        {
+                            $extensions[$reference->getPackage()] ??= [$reference->getVersion(), $reference->getSource()];
+                        }
+                    }
+
                     // Use the package identifier (e.g., com.example.package) instead of friendly name
                     $packageName = $packageReader->getAssembly()->getPackage();
                     $packageVersion = $packageReader->getAssembly()->getVersion();
@@ -494,6 +512,12 @@
                     $header->addDependencyReference($packageName, $packageVersion, $resolvedDependency->getPackageSource());
                     $addedDependencies[$packageName] = true;
                     Logger::getLogger()?->debug(sprintf('Added dependency reference: %s@%s', $packageName, $packageVersion));
+                }
+
+                foreach($extensions as $packageName => [$packageVersion, $packageSource])
+                {
+                    $header->addDependencyReference($packageName, $packageVersion, $packageSource);
+                    Logger::getLogger()?->debug(sprintf('Added PHP extension reference: %s@%s', $packageName, $packageVersion));
                 }
             }
             // Otherwise, just add the dependencies as-is, during installation time they will be resolved regardless.
