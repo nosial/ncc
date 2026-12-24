@@ -31,6 +31,7 @@
     use ncc\Libraries\semver\Semver;
     use ncc\Objects\PackageSource;
     use ncc\Objects\Project;
+    use ncc\RepositoryClients\PieRepository;
     use ncc\Runtime;
 
     class InstallDependencies extends AbstractCommandHandler
@@ -164,6 +165,11 @@
             {
                 $source = $dependencySources[$depString];
                 Console::out(sprintf("  - %s (from %s)", $depString, $source));
+            }
+
+            if(!$skipExtensions && count(array_filter($allDependencies, static fn(PackageSource $source) => PieRepository::isPieSource($source))) > 0)
+            {
+                Console::out("PHP extensions are installed using pie, missing build tools and system dependencies will be installed using your system's package manager.");
             }
             Console::out('');
 
