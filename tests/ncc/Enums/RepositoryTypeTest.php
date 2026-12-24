@@ -36,6 +36,7 @@
             $this->assertEquals('github', RepositoryType::GITHUB->value);
             $this->assertEquals('gitea', RepositoryType::GITEA->value);
             $this->assertEquals('packagist', RepositoryType::PACKAGIST->value);
+            $this->assertEquals('pie', RepositoryType::PIE->value);
         }
 
         /**
@@ -47,6 +48,7 @@
             $this->assertSame(RepositoryType::GITHUB, RepositoryType::from('github'));
             $this->assertSame(RepositoryType::GITEA, RepositoryType::from('gitea'));
             $this->assertSame(RepositoryType::PACKAGIST, RepositoryType::from('packagist'));
+            $this->assertSame(RepositoryType::PIE, RepositoryType::from('pie'));
         }
 
         /**
@@ -58,6 +60,7 @@
             $this->assertSame(RepositoryType::GITHUB, RepositoryType::tryFrom('github'));
             $this->assertSame(RepositoryType::GITEA, RepositoryType::tryFrom('gitea'));
             $this->assertSame(RepositoryType::PACKAGIST, RepositoryType::tryFrom('packagist'));
+            $this->assertSame(RepositoryType::PIE, RepositoryType::tryFrom('pie'));
         }
 
         /**
@@ -78,11 +81,12 @@
         {
             $cases = RepositoryType::cases();
             
-            $this->assertCount(4, $cases);
+            $this->assertCount(5, $cases);
             $this->assertContains(RepositoryType::GITLAB, $cases);
             $this->assertContains(RepositoryType::GITHUB, $cases);
             $this->assertContains(RepositoryType::GITEA, $cases);
             $this->assertContains(RepositoryType::PACKAGIST, $cases);
+            $this->assertContains(RepositoryType::PIE, $cases);
         }
 
         /**
@@ -107,5 +111,6 @@
             $this->assertEquals('GITHUB', RepositoryType::GITHUB->name);
             $this->assertEquals('GITEA', RepositoryType::GITEA->name);
             $this->assertEquals('PACKAGIST', RepositoryType::PACKAGIST->name);
+            $this->assertEquals('PIE', RepositoryType::PIE->name);
         }
     }
