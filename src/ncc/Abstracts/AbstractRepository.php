@@ -44,6 +44,7 @@
     use ncc\RepositoryClients\GithubRepository;
     use ncc\RepositoryClients\GitlabRepository;
     use ncc\RepositoryClients\PackagistRepository;
+    use ncc\RepositoryClients\PieRepository;
 
     abstract class AbstractRepository
     {
@@ -615,7 +616,8 @@
                 RepositoryType::GITHUB => new GithubRepository($configuration, $authentication),
                 RepositoryType::GITEA => new GiteaRepository($configuration, $authentication),
                 RepositoryType::GITLAB => new GitlabRepository($configuration, $authentication),
-                RepositoryType::PACKAGIST => new PackagistRepository($configuration, $authentication)
+                RepositoryType::PACKAGIST => new PackagistRepository($configuration, $authentication),
+                RepositoryType::PIE => new PieRepository($configuration, $authentication)
             };
         }
     }
